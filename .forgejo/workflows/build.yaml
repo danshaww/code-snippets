@@ -1,0 +1,51 @@
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build_dev:
+    uses: dan/workflow-templates/.forgejo/workflows/docker-image-build.yml@main
+    with:
+      runner: london
+      image_location: .
+      registry: git.epichouse.co.uk
+      forgejo_url: ${{ github.server_url }}
+      repository: ${{ github.repository }}
+      owner: dan
+      image_name: snippets
+      image_tag: development
+      no_cache: true
+    secrets: inherit
+
+  deploy_dev:
+    needs: build_dev
+    uses: dan/workflow-templates/.forgejo/workflows/k8s-restart-deployment.yml@main
+    with:
+      runner: london
+      context: ldnk8stst1
+      deployment: snippets
+    secrets: inherit
+
+  build_prod:
+    needs: deploy_dev
+    uses: dan/workflow-templates/.forgejo/workflows/docker-image-build.yml@main
+    with:
+      runner: london
+      image_location: .
+      registry: git.epichouse.co.uk
+      forgejo_url: ${{ github.server_url }}
+      repository: ${{ github.repository }}
+      owner: dan
+      image_name: snippets
+      image_tag: latest
+      no_cache: true
+    secrets: inherit
+
+  deploy_prod:
+    needs: build_prod
+    uses: dan/workflow-templates/.forgejo/workflows/k8s-restart-deployment.yml@main
+    with:
+      runner: london
+      context: ldnk8sprd1
+      deployment: snippets
+    secrets: inherit
